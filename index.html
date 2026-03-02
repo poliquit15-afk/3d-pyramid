@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Square Pyramid</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Courier+Prime:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sand: #e8c97a;
+    --sand-dim: #9a7830;
+    --glow: rgba(232,201,122,0.55);
+    --bg: #08060e;
+    --surface: rgba(232,201,122,0.05);
+    --border: rgba(232,201,122,0.18);
+  }
+
+  body {
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier Prime', monospace;
+    overflow: hidden;
+    color: var(--sand);
+  }
+
+  /* Deep space bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(232,201,122,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 20% 20%, rgba(100,80,200,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Star-like dots */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle 1px at 10% 15%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(circle 1px at 85% 25%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(circle 1px at 45% 8%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(circle 1px at 70% 80%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(circle 1px at 25% 70%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(circle 1px at 92% 60%, rgba(255,255,255,0.18) 0%, transparent 100%),
+      radial-gradient(circle 1px at 5% 50%, rgba(255,255,255,0.22) 0%, transparent 100%),
+      radial-gradient(circle 1px at 60% 92%, rgba(255,255,255,0.18) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 5;
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--sand);
+    text-shadow: 0 0 28px var(--glow), 0 0 80px rgba(232,201,122,0.15);
+    line-height: 1;
+  }
+
+  .subtitle {
+    font-size: 9px;
+    letter-spacing: 0.55em;
+    color: rgba(232,201,122,0.3);
+    margin-top: 5px;
+    text-transform: uppercase;
+  }
+
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    justify-content: center;
+  }
+
+  .rule-line {
+    height: 1px;
+    width: 60px;
+    background: linear-gradient(90deg, transparent, var(--sand));
+    opacity: 0.3;
+  }
+
+  .rule-line.right {
+    background: linear-gradient(90deg, var(--sand), transparent);
+  }
+
+  .rule-diamond {
+    width: 5px;
+    height: 5px;
+    background: var(--sand);
+    transform: rotate(45deg);
+    opacity: 0.5;
+  }
+
+  #canvas-wrap {
+    position: relative;
+    z-index: 5;
+    border: 1px solid var(--border);
+    box-shadow:
+      0 0 80px rgba(232,201,122,0.08),
+      inset 0 0 60px rgba(0,0,0,0.7);
+  }
+
+  canvas { display: block; }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    gap: 0;
+    margin-top: 12px;
+    position: relative;
+    z-index: 5;
+    border: 1px solid var(--border);
+  }
+
+  .stat {
+    text-align: center;
+    padding: 8px 24px;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .stat:last-child { border-right: none; }
+
+  .stat .val {
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--sand);
+    text-shadow: 0 0 10px var(--glow);
+    line-height: 1;
+  }
+
+  .stat .key {
+    font-size: 8px;
+    letter-spacing: 0.35em;
+    color: rgba(232,201,122,0.3);
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* Sliders */
+  .sliders {
+    display: flex;
+    gap: 28px;
+    margin-top: 12px;
+    justify-content: center;
+    position: relative;
+    z-index: 5;
+  }
+
+  .sl-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .sl-group label {
+    font-size: 8px;
+    letter-spacing: 0.4em;
+    color: rgba(232,201,122,0.35);
+    text-transform: uppercase;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 110px;
+    height: 1px;
+    background: rgba(232,201,122,0.2);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 10px;
+    background: var(--sand);
+    box-shadow: 0 0 8px var(--glow);
+    cursor: pointer;
+    transform: rotate(45deg);
+    border-radius: 0;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    position: relative;
+    z-index: 5;
+  }
+
+  button {
+    background: transparent;
+    border: 1px solid rgba(232,201,122,0.22);
+    color: rgba(232,201,122,0.5);
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    padding: 6px 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  button:hover {
+    background: rgba(232,201,122,0.08);
+    color: var(--sand);
+    border-color: rgba(232,201,122,0.55);
+    box-shadow: 0 0 14px rgba(232,201,122,0.12);
+  }
+
+  .hint {
+    margin-top: 10px;
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    color: rgba(232,201,122,0.14);
+    text-transform: uppercase;
+    position: relative;
+    z-index: 5;
+  }
+
+  /* Corner hieroglyph-style accents */
+  .ca {
+    position: fixed;
+    width: 32px;
+    height: 32px;
+    z-index: 6;
+  }
+  .ca::before, .ca::after {
+    content: '';
+    position: absolute;
+    background: var(--sand);
+    opacity: 0.3;
+  }
+  .ca::before { width: 100%; height: 1px; top: 0; left: 0; }
+  .ca::after  { width: 1px; height: 100%; top: 0; left: 0; }
+  .ca.tr { top: 14px; right: 14px; transform: scaleX(-1); }
+  .ca.tl { top: 14px; left: 14px; }
+  .ca.br { bottom: 14px; right: 14px; transform: scale(-1); }
+  .ca.bl { bottom: 14px; left: 14px; transform: scaleY(-1); }
+</style>
+</head>
+<body>
+
+<div class="ca tl"></div>
+<div class="ca tr"></div>
+<div class="ca bl"></div>
+<div class="ca br"></div>
+
+<header>
+  <h1>Square Pyramid</h1>
+  <p class="subtitle">3D Interactive Geometry</p>
+  <div class="rule">
+    <div class="rule-line"></div>
+    <div class="rule-diamond"></div>
+    <div class="rule-line right"></div>
+  </div>
+</header>
+
+<div id="canvas-wrap">
+  <canvas id="c" width="480" height="360"></canvas>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="val" id="bVal">160</div><div class="key">Base</div></div>
+  <div class="stat"><div class="val" id="hVal">220</div><div class="key">Height</div></div>
+</div>
+
+<div class="sliders">
+  <div class="sl-group"><label>Base Size</label><input type="range" id="bSlider" min="40" max="280" value="160"></div>
+  <div class="sl-group"><label>Height</label><input type="range" id="hSlider" min="40" max="360" value="220"></div>
+</div>
+
+<div class="controls">
+  <button id="toggleBtn">Pause</button>
+  <button id="resetBtn">Reset</button>
+  <button id="wireBtn">Wireframe</button>
+  <button id="flipBtn">Flip</button>
+  <button id="slowBtn">Slower</button>
+  <button id="fastBtn">Faster</button>
+</div>
+
+<p class="hint">drag to rotate · scroll to zoom</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(480, 360);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 480 / 360, 0.1, 2000);
+  camera.position.set(0, 60, 420);
+  camera.lookAt(0, 0, 0);
+
+  // Lighting — warm ancient-gold scheme
+  scene.add(new THREE.AmbientLight(0xe8c97a, 0.2));
+
+  const sun = new THREE.DirectionalLight(0xfff0c0, 1.5);
+  sun.position.set(300, 400, 200);
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0x805020, 0.5);
+  fill.position.set(-200, -100, 100);
+  scene.add(fill);
+
+  const under = new THREE.PointLight(0xe8c97a, 0.4, 800);
+  under.position.set(0, -300, 0);
+  scene.add(under);
+
+  // State
+  let baseSize = 160, height = 220;
+  let wireframe = false, flipped = false;
+  let pyramid, wireMesh, grid, edgeMesh;
+
+  function buildPyramid() {
+    if (pyramid) { scene.remove(pyramid); pyramid.geometry.dispose(); pyramid.material.dispose(); }
+    if (wireMesh) { scene.remove(wireMesh); wireMesh.geometry.dispose(); wireMesh.material.dispose(); }
+    if (edgeMesh) { scene.remove(edgeMesh); edgeMesh.geometry.dispose(); edgeMesh.material.dispose(); }
+    if (grid) scene.remove(grid);
+
+    // Square pyramid = ConeGeometry with 4 radial segments
+    const b = baseSize / 2; // half base -> used as radius of circumscribed circle
+    // For a square base, radius of circumscribed circle = (base/2)*sqrt(2)
+    const circR = b * Math.SQRT2;
+    const geo = new THREE.ConeGeometry(circR, height, 4, 1, false);
+
+    // Face materials — different tones for each triangular face
+    const faceColors = [0xb8860b, 0xcd950c, 0xdaa520, 0xe8c97a, 0x8b6914];
+    const mat = new THREE.MeshPhongMaterial({
+      color: 0xa07820,
+      emissive: 0x1a0e00,
+      specular: 0xe8c97a,
+      shininess: 60,
+      transparent: true,
+      opacity: wireframe ? 0.07 : 0.9,
+      side: THREE.DoubleSide,
+      flatShading: true,
+    });
+
+    pyramid = new THREE.Mesh(geo, mat);
+    // Rotate 45 degrees so flat faces face forward (square alignment)
+    pyramid.rotation.y = Math.PI / 4;
+    pyramid.rotation.z = flipped ? Math.PI : 0;
+    scene.add(pyramid);
+
+    // Wireframe
+    const wGeo = new THREE.WireframeGeometry(geo);
+    const wMat = new THREE.LineBasicMaterial({
+      color: 0xe8c97a,
+      transparent: true,
+      opacity: wireframe ? 0.9 : 0.3,
+    });
+    wireMesh = new THREE.LineSegments(wGeo, wMat);
+    wireMesh.rotation.y = Math.PI / 4;
+    wireMesh.rotation.z = flipped ? Math.PI : 0;
+    scene.add(wireMesh);
+
+    // Grid
+    grid = new THREE.GridHelper(600, 24, 0xe8c97a, 0x2a1e00);
+    grid.position.y = flipped ? height / 2 + 8 : -height / 2 - 8;
+    grid.material.opacity = 0.22;
+    grid.material.transparent = true;
+    scene.add(grid);
+  }
+
+  buildPyramid();
+
+  // Rotation
+  let spinning = true;
+  let spinSpeed = 0.008;
+  let rotX = 0.22, rotY = 0;
+  let isDragging = false, lastX, lastY;
+
+  canvas.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX += (e.clientY - lastY) * 0.005;
+    rotX = Math.max(-1.4, Math.min(1.4, rotX));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => isDragging = false);
+
+  canvas.addEventListener('touchstart', e => { isDragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; });
+  window.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    rotY += (e.touches[0].clientX - lastX) * 0.008;
+    rotX += (e.touches[0].clientY - lastY) * 0.005;
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+  });
+  window.addEventListener('touchend', () => isDragging = false);
+
+  canvas.addEventListener('wheel', e => {
+    camera.position.z = Math.max(80, Math.min(800, camera.position.z + e.deltaY * 0.4));
+    e.preventDefault();
+  }, { passive: false });
+
+  function applyRotation() {
+    const baseZ = flipped ? Math.PI : 0;
+    pyramid.rotation.set(rotX, rotY + Math.PI / 4, baseZ);
+    wireMesh.rotation.set(rotX, rotY + Math.PI / 4, baseZ);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (spinning && !isDragging) rotY += spinSpeed;
+    applyRotation();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  function updateStats() {
+    document.getElementById('bVal').textContent = baseSize;
+    document.getElementById('hVal').textContent = height;
+    buildPyramid();
+    applyRotation();
+  }
+
+  document.getElementById('bSlider').addEventListener('input', e => { baseSize = +e.target.value; updateStats(); });
+  document.getElementById('hSlider').addEventListener('input', e => { height = +e.target.value; updateStats(); });
+
+  const toggleBtn = document.getElementById('toggleBtn');
+  toggleBtn.addEventListener('click', () => {
+    spinning = !spinning;
+    toggleBtn.textContent = spinning ? 'Pause' : 'Play';
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    baseSize = 160; height = 220;
+    spinSpeed = 0.008; spinning = true; flipped = false;
+    rotX = 0.22; rotY = 0;
+    camera.position.z = 420; wireframe = false;
+    document.getElementById('bSlider').value = 160;
+    document.getElementById('hSlider').value = 220;
+    document.getElementById('wireBtn').textContent = 'Wireframe';
+    document.getElementById('flipBtn').textContent = 'Flip';
+    toggleBtn.textContent = 'Pause';
+    updateStats();
+  });
+
+  document.getElementById('wireBtn').addEventListener('click', () => {
+    wireframe = !wireframe;
+    document.getElementById('wireBtn').textContent = wireframe ? 'Solid' : 'Wireframe';
+    buildPyramid(); applyRotation();
+  });
+
+  document.getElementById('flipBtn').addEventListener('click', () => {
+    flipped = !flipped;
+    document.getElementById('flipBtn').textContent = flipped ? 'Unflip' : 'Flip';
+    buildPyramid(); applyRotation();
+  });
+
+  document.getElementById('slowBtn').addEventListener('click', () => { spinSpeed = Math.min(spinSpeed + 0.003, 0.06); });
+  document.getElementById('fastBtn').addEventListener('click', () => { spinSpeed = Math.max(spinSpeed - 0.002, 0.001); });
+</script>
+</body>
+</html>
